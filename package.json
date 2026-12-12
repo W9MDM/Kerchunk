@@ -1,6 +1,6 @@
 {
   "name": "kerchunk",
-  "version": "0.11.3",
+  "version": "0.11.4",
   "private": true,
   "description": "A self-contained AllStarLink-style node for the desktop — link to nodes, conference audio, and talk with push-to-talk. Includes Web Transceiver guest mode.",
   "author": "W9MDM",
@@ -135,7 +135,9 @@
   "overrides": {
     "@electron/asar": "^4.3.4",
     "@electron/universal": "^3.0.6",
-    "glob@^7": "^14.0.6",
+    "rimraf": {
+      "glob": "^14.0.6"
+    },
     "minimatch@^10": "^11.0.12",
     "tar@^7": "^8.1.7"
   }

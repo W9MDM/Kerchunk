@@ -40,11 +40,15 @@ pins vulnerable ones:
 | --- | --- |
 | `@electron/asar` ^4 | asar 3 pulls in glob 7. asar writes `app.asar`, so check the packaged app still starts after changing this. |
 | `@electron/universal` ^3 | matches asar 4 (macOS universal builds only; not built here) |
-| `minimatch@^10` to ^11, `tar@^7` to ^8, `glob@^7` to ^14 | fixed versions; tar 8 is also what node-gyp 13 uses |
+| `minimatch@^10` to ^11, `tar@^7` to ^8 | fixed versions; tar 8 is also what node-gyp 13 uses |
+| `rimraf` > `glob` ^14 | the last glob 7, under `rimraf@2.6.3` in the Squirrel.Windows target, which Kerchunk does not build |
 
-The `glob@^7` override only reaches `rimraf@2.6.3` under the Squirrel.Windows
-target, which Kerchunk does not build. Drop an override once electron-builder
-depends on a fixed version itself.
+Write a glob override in that nested form, not as `"glob@^7"`: npm 10 (the npm
+that ships with Node 22, used by the release workflows) does not apply a
+version-keyed override the way npm 11 does, so `npm ci` fails there with
+"Missing: glob@7.2.3 from lock file". Check a lockfile change with
+`npx npm@10 ci` before tagging. Drop an override once electron-builder depends on
+a fixed version itself.
 
 ## Packaging
 
