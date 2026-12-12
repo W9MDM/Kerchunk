@@ -13,6 +13,12 @@ npm install
 npm run dev
 ```
 
+Since Electron 42, `npm install` no longer downloads the Electron binary; the first
+`npm run dev` does (one download from GitHub, cached in `node_modules/electron`).
+Behind a firewall that blocks it, run `npx install-electron --no` once where
+github.com is reachable. Packaging is unaffected: electron-builder fetches its own
+copy.
+
 ## Tests and checks
 
 ```bash

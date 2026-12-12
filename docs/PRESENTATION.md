@@ -183,7 +183,7 @@ over an unrelated app (slide 7's "money shot").
 | License | PolyForm Noncommercial 1.0.0 — free noncommercial use; **no selling** |
 | Affiliation | None — independent; not endorsed by AllStarLink, Inc. |
 | Platforms | Windows (Setup + Portable exe), Linux (.deb via CI / tarball), macOS (.dmg) |
-| Stack | Electron 35, TypeScript, React 18, Vite, Tailwind, Vitest |
+| Stack | Electron 45, TypeScript, React 18, Vite, Tailwind, Vitest |
 | Protocol | IAX2 per RFC 5456, pure TypeScript, interoperates with real Asterisk/app_rpt |
 | Audio | G.711 µ-law/A-law, 8 kHz / 20 ms frames, AudioWorklet capture/playback |
 | Bridge | app_rpt-style N-1 conference mixer in-app |

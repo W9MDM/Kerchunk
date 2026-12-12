@@ -1,6 +1,6 @@
 {
   "name": "kerchunk",
-  "version": "0.11.4",
+  "version": "0.11.5",
   "private": true,
   "description": "A self-contained AllStarLink-style node for the desktop — link to nodes, conference audio, and talk with push-to-talk. Includes Web Transceiver guest mode.",
   "author": "W9MDM",
@@ -40,7 +40,7 @@
     "@typescript-eslint/eslint-plugin": "^8.17.1",
     "@typescript-eslint/parser": "^8.17.1",
     "autoprefixer": "^10.4.20",
-    "electron": "^35.0.0",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.1",
     "electron-vite": "^6.0.0",
     "eslint": "^9.15.0",
