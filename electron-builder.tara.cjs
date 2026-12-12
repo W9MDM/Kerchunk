@@ -5,9 +5,12 @@
 // Brand icon: build/icon-tara.png (the TARA logo).
 const base = require('./package.json').build;
 
-// On the host platform, use the already-unpacked Electron (offline/firewall-
-// friendly). The TARA target is Windows, so this applies when building on Windows.
-const useLocalElectron = process.platform === 'win32';
+// Reuse the Electron that `npm run dev` already unpacked, when there is one
+// (offline/firewall-friendly). Since Electron 42 `npm install` no longer
+// downloads it, so on a fresh checkout (CI) the folder is absent and
+// electron-builder fetches and caches its own, like the base build does.
+const useLocalElectron =
+  process.platform === 'win32' && require('fs').existsSync('node_modules/electron/dist');
 
 module.exports = {
   ...base,
