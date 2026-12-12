@@ -2,7 +2,8 @@
 
 ## Prerequisites
 
-- Node.js 20 or newer
+- Node.js 22.13 or newer (vitest 5, eslint and electron-builder's asar packer
+  need it; CI and the release workflows use Node 22)
 - npm
 
 ## Install and run
@@ -19,6 +20,31 @@ npm test
 npm run lint
 npm run typecheck
 ```
+
+`npm test` runs vitest through `scripts/vitest.mjs` rather than calling it
+directly. On Windows, a terminal opened on `c:\...` (VS Code does this) makes Node
+load vitest from `c:/` while Vite resolves the tests' `import 'vitest'` to `C:/`;
+two copies load and every suite fails with "Cannot read properties of undefined
+(reading 'config')". The wrapper loads vitest through an upper-case drive path.
+Run `npm test`, not `npx vitest`, from such a terminal.
+
+### Dependency overrides
+
+The scheduled security scan (cve-scanner, nightly) opens a Gitea issue for every
+vulnerable package in `package-lock.json`, dev tooling included, and closes it
+once the lockfile is clean. `overrides` in `package.json` move electron-builder's
+own dependencies to the versions electron-builder 27 uses, because 26.x still
+pins vulnerable ones:
+
+| Override | Why |
+| --- | --- |
+| `@electron/asar` ^4 | asar 3 pulls in glob 7. asar writes `app.asar`, so check the packaged app still starts after changing this. |
+| `@electron/universal` ^3 | matches asar 4 (macOS universal builds only; not built here) |
+| `minimatch@^10` to ^11, `tar@^7` to ^8, `glob@^7` to ^14 | fixed versions; tar 8 is also what node-gyp 13 uses |
+
+The `glob@^7` override only reaches `rimraf@2.6.3` under the Squirrel.Windows
+target, which Kerchunk does not build. Drop an override once electron-builder
+depends on a fixed version itself.
 
 ## Packaging
 
