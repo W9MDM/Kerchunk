@@ -2,9 +2,19 @@
 #
 #   git tag v0.9.6 && git push origin v0.9.6
 #
-# Produces Windows (Setup + Portable, built via Wine), Linux (AppImage + .deb),
-# and attaches them to the release for that tag. macOS (.dmg) needs a macOS
-# runner and is intentionally not built here.
+# To rebuild and republish a tag that already exists (say the runner was down
+# when it was pushed), run this workflow by hand from the Actions tab with that
+# tag name. It builds the tag's code with this version of the workflow.
+#
+# Produces Windows (Setup + Portable, built via Wine) and Linux (.deb), and
+# attaches them to the release for that tag. macOS (.dmg) needs a macOS runner
+# and is intentionally not built here.
+#
+# Uploads: the public Gitea URL is behind Cloudflare, which refuses any request
+# over 100 MB, and the installers are bigger than that. Set the repo Actions
+# variable LOCAL_SERVER_URL (Settings > Actions > Variables) to Gitea's address
+# as seen from a job container on the runner host (http://172.18.0.1:3000 on
+# nsc-git01) and the release is created and uploaded over that instead.
 #
 # Requirements on your Gitea instance:
 #   * A registered act_runner whose labels include the `runs-on` value below and
@@ -22,6 +32,11 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to build and publish, e.g. v0.11.6'
+        required: true
 
 jobs:
   build-and-release:
@@ -34,12 +49,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The pushed tag, or the one named on a manual run.
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
 
       # --- Firewall fallback: use this instead of actions/checkout if the runner
       # --- cannot reach github.com to fetch the checkout action.
       # - name: Checkout (no external action)
       #   run: |
-      #     git clone --depth 1 --branch "${GITHUB_REF_NAME}" \
+      #     git clone --depth 1 --branch "${{ github.event.inputs.tag || github.ref_name }}" \
       #       "$(echo "$GITHUB_SERVER_URL" | sed "s#://#://token:${{ secrets.GITHUB_TOKEN }}@#")/${GITHUB_REPOSITORY}.git" .
 
       - name: Install dependencies
@@ -76,11 +94,28 @@ jobs:
           # fails with 403, create a repo/org secret RELEASE_TOKEN (a Gitea access
           # token with repo scope) and use it here instead.
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          # Gitea's address that skips Cloudflare (see the top of this file).
+          LOCAL_SERVER_URL: ${{ vars.LOCAL_SERVER_URL }}
         run: |
           set -e
-          API="${GITHUB_SERVER_URL}/api/v1"
           REPO="${GITHUB_REPOSITORY}"
-          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in
+            v[0-9]*) ;;
+            *) echo "Not a version tag: $TAG"; exit 1 ;;
+          esac
+
+          API="${GITHUB_SERVER_URL}/api/v1"
+          if [ -n "$LOCAL_SERVER_URL" ]; then
+            local_api="${LOCAL_SERVER_URL%/}/api/v1"
+            if curl -sf --connect-timeout 3 --max-time 10 \
+                 -H "Authorization: token $TOKEN" "$local_api/version" > /dev/null; then
+              API="$local_api"
+            else
+              echo "LOCAL_SERVER_URL ($LOCAL_SERVER_URL) did not answer; using the public URL."
+            fi
+          fi
+          echo "Gitea API: $API"
 
           echo "Creating release $TAG in $REPO"
           create=$(curl -s -o /tmp/rel.json -w '%{http_code}' -X POST \
@@ -127,7 +162,10 @@ jobs:
               -H "Authorization: token $TOKEN" \
               -F "attachment=@$f")
             if [ "$code" -ge 400 ]; then
-              echo "  ! FAILED (HTTP $code): $(cat /tmp/up.json)"
+              echo "  ! FAILED (HTTP $code): $(head -c 300 /tmp/up.json)"
+              if [ "$code" = "413" ]; then
+                echo "  ! Over Cloudflare's 100 MB cap: set LOCAL_SERVER_URL (see the top of this file)."
+              fi
               fail=1
             fi
           done

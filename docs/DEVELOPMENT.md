@@ -146,10 +146,21 @@ instance — no external release action), using the runner's automatic
 secret (a Gitea PAT with repo scope) and reference it in the workflow. macOS
 `.dmg` needs a macOS runner and isn't built in CI.
 
-> **Upload size cap:** the Gitea host is behind Cloudflare, which rejects request
-> bodies over 100 MB (HTTP 413). Release assets must stay under that — which is
-> why the Linux **AppImage** (~112 MB) was dropped in favor of the `.deb` (~88 MB),
-> and why `compression: maximum` is set in the electron-builder config.
+> **Upload size cap:** the public Gitea URL is behind Cloudflare, which rejects
+> any request over 100 MB with HTTP 413 (chunked uploads too). Since Electron 45
+> every installer is bigger than that (108 to 120 MB), so the workflow uploads
+> over a route that skips Cloudflare: the repo Actions variable
+> `LOCAL_SERVER_URL` (Gitea > repo Settings > Actions > Variables) holds Gitea's
+> address as seen from a job container on the runner host,
+> `http://172.18.0.1:3000` on nsc-git01. When it is unset or does not answer, the
+> workflow falls back to the public URL and big uploads fail with a 413 that
+> names the variable. The Linux **AppImage** was dropped from the Gitea build
+> back when the cap applied, and `compression: maximum` dates from then too.
+>
+> **Rebuilding a tag:** if the runner was down when a tag was pushed (queued runs
+> are cancelled after a day), run the workflow by hand from the repo's Actions
+> tab, **Release > Run workflow**, with the tag name (e.g. `v0.11.6`). It builds
+> that tag's code with the current workflow and replaces the release's assets.
 
 The repo also pushes to a GitHub mirror (`origin` has two push URLs). A parallel
 `.github/workflows/release.yml` publishes a **GitHub Release** on the same `v*`
