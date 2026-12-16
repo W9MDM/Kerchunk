@@ -48,6 +48,7 @@ pins vulnerable ones:
 | `@electron/universal` ^3 | matches asar 4 (macOS universal builds only; not built here) |
 | `minimatch@^10` to ^11, `tar@^7` to ^8 | fixed versions; tar 8 is also what node-gyp 13 uses |
 | `rimraf` > `glob` ^14 | the last glob 7, under `rimraf@2.6.3` in the Squirrel.Windows target, which Kerchunk does not build |
+| `semver@^7` to ^7.8.6 | electron-updater and app-builder-lib pin `~7.7.3`, which has a ReDoS in range parsing (GHSA-rfgr-cjwv-66j6). electron-updater ships inside the app. |
 
 Write a glob override in that nested form, not as `"glob@^7"`: npm 10 (the npm
 that ships with Node 22, used by the release workflows) does not apply a

@@ -124,15 +124,16 @@ jobs:
             -H "Content-Type: application/json" \
             -d "{\"tag_name\":\"$TAG\",\"name\":\"Kerchunk $TAG\",\"body\":\"Automated build of $TAG.\"}")
 
-          if [ "$create" = "201" ]; then
-            rel_id=$(sed -n 's/.*"id":\s*\([0-9]\+\).*/\1/p' /tmp/rel.json | head -1)
-          else
-            # Release for this tag already exists — look up its id.
+          if [ "$create" != "201" ]; then
+            # Release for this tag already exists: look up its id.
             echo "Create returned $create; fetching existing release."
             curl -s "$API/repos/$REPO/releases/tags/$TAG" \
               -H "Authorization: token $TOKEN" -o /tmp/rel.json
-            rel_id=$(sed -n 's/.*"id":\s*\([0-9]\+\).*/\1/p' /tmp/rel.json | head -1)
           fi
+          # The release's own id is the first "id" in Gitea's JSON (the author
+          # and every asset carry an "id" after it). A greedy match took the
+          # last one, an asset's id, whenever the release already had assets.
+          rel_id=$(grep -o '"id": *[0-9]*' /tmp/rel.json | head -1 | grep -o '[0-9]*$' || true)
 
           if [ -z "$rel_id" ]; then
             echo "Could not determine release id:"; cat /tmp/rel.json; exit 1
